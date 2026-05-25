@@ -35,6 +35,11 @@ directory the test is created in.
   * It will automatically be replaced by the location of the executable
     created at build time.
 
+    .. versionchanged:: 4.4
+
+      When policy :policy:`CMP0219` is set to ``NEW``, the executable target
+      is built before the test is run.
+
   * .. versionadded:: 3.3
 
       The target's :prop_tgt:`CROSSCOMPILING_EMULATOR`, if set, will be

@@ -77,6 +77,12 @@ public:
     this->PolicyStatusCMP0178 = p;
   }
 
+  /** Get the CMP0219 policy setting */
+  cmPolicies::PolicyStatus GetCMP0219() const
+  {
+    return this->PolicyStatusCMP0219;
+  }
+
   /** Set/Get whether lists in command lines should be expanded. */
   bool GetCommandExpandLists() const;
   void SetCommandExpandLists(bool b);
@@ -93,4 +99,5 @@ private:
   cmListFileBacktrace Backtrace;
   cmPolicies::PolicyStatus PolicyStatusCMP0158;
   cmPolicies::PolicyStatus PolicyStatusCMP0178;
+  cmPolicies::PolicyStatus PolicyStatusCMP0219;
 };

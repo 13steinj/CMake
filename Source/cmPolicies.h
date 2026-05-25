@@ -654,6 +654,9 @@ class cmMakefile;
   SELECT(POLICY, CMP0218,                                                     \
          "The CMAKE_WARN_DEPRECATED and CMAKE_ERROR_DEPRECATED variables "    \
          "are ignored.",                                                      \
+         4, 4, 0, WARN)                                                       \
+  SELECT(POLICY, CMP0219,                                                     \
+         "add_test() builds executable targets before running tests.",        \
          4, 4, 0, WARN)
 
 #define CM_SELECT_ID(F, A1, A2, A3, A4, A5, A6) F(A1)

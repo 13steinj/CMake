@@ -1,0 +1,28 @@
+CMP0219
+-------
+
+.. versionadded:: 4.4
+
+:command:`add_test` builds executable targets before running tests.
+
+The :command:`add_test(NAME)` command may specify an executable target created
+by :command:`add_executable` as the first ``COMMAND`` argument.  CMake replaces
+the target name with the path to the executable in the generated test file.
+
+In CMake 4.3 and below, the generated test ran that executable path directly.
+Running :manual:`ctest(1)` before building the executable, or after the
+executable became stale, could therefore fail or run an out-of-date executable.
+
+The ``OLD`` behavior for this policy is to run the executable path directly.
+
+The ``NEW`` behavior for this policy is to build the executable target before
+running the test command.  This applies only when the first ``COMMAND``
+argument directly names a non-imported executable target.  Test commands using
+the older :command:`add_test` signature, imported executable targets, or
+generator expressions such as ``$<TARGET_FILE:...>`` are not affected.
+
+.. |INTRODUCED_IN_CMAKE_VERSION| replace:: 4.4
+.. |WARNS_OR_DOES_NOT_WARN| replace:: does *not* warn
+.. include:: include/STANDARD_ADVICE.rst
+
+.. include:: include/DEPRECATED.rst

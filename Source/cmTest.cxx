@@ -11,6 +11,7 @@ cmTest::cmTest(cmMakefile* mf)
   : Backtrace(mf->GetBacktrace())
   , PolicyStatusCMP0158(mf->GetPolicyStatus(cmPolicies::CMP0158))
   , PolicyStatusCMP0178(mf->GetPolicyStatus(cmPolicies::CMP0178))
+  , PolicyStatusCMP0219(mf->GetPolicyStatus(cmPolicies::CMP0219))
 {
   this->Makefile = mf;
   this->OldStyle = true;

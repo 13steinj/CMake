@@ -50,7 +50,8 @@ protected:
                        std::string const& config, bool expand,
                        cmGeneratorExpression& ge,
                        cmPolicies::PolicyStatus cmp0158 = cmPolicies::NEW,
-                       cmPolicies::PolicyStatus cmp0178 = cmPolicies::NEW);
+                       cmPolicies::PolicyStatus cmp0178 = cmPolicies::NEW,
+                       cmPolicies::PolicyStatus cmp0219 = cmPolicies::OLD);
   void GenerateScriptActions(std::ostream& os, Indent indent) override;
   void GenerateScriptForConfig(std::ostream& os, std::string const& config,
                                Indent indent) override;

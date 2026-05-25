@@ -11,6 +11,7 @@
 
 #include "cmGeneratorExpression.h"
 #include "cmGeneratorTarget.h"
+#include "cmGlobalGenerator.h"
 #include "cmList.h"
 #include "cmListFileCache.h"
 #include "cmLocalGenerator.h"
@@ -61,6 +62,16 @@ std::string TestName(cmTest* test)
   return name;
 }
 
+void GenerateCommandLine(std::ostream& os,
+                         std::vector<std::string> const& command)
+{
+  char const* sep = "";
+  for (std::string const& arg : command) {
+    os << sep << cmScriptGenerator::Quote(arg);
+    sep = " ";
+  }
+}
+
 } // End: anonymous namespace
 
 cmTestGenerator::cmTestGenerator(
@@ -109,7 +120,8 @@ void cmTestGenerator::GenerateCommand(std::ostream& os,
                                       std::string const& config, bool expand,
                                       cmGeneratorExpression& ge,
                                       cmPolicies::PolicyStatus cmp0158,
-                                      cmPolicies::PolicyStatus cmp0178)
+                                      cmPolicies::PolicyStatus cmp0178,
+                                      cmPolicies::PolicyStatus cmp0219)
 {
   // Evaluate command line arguments
   cmList argv{
@@ -127,6 +139,10 @@ void cmTestGenerator::GenerateCommand(std::ostream& os,
   // be translated.
   std::string exe = argv[0];
   cmGeneratorTarget* target = this->LG->FindGeneratorTargetToUse(exe);
+  bool const buildTestTarget =
+    cmp0219 == cmPolicies::NEW && target &&
+    target->GetType() == cmStateEnums::EXECUTABLE && target->IsInBuildSystem();
+  std::vector<std::string> testCommand;
   if (target && target->GetType() == cmStateEnums::EXECUTABLE) {
     // Use the target file on disk.
     exe = target->GetFullPath(config);
@@ -157,10 +173,10 @@ void cmTestGenerator::GenerateCommand(std::ostream& os,
         }
         std::string launcherExe(launcherWithArgs[0]);
         cmSystemTools::ConvertToUnixSlashes(launcherExe);
-        os << cmScriptGenerator::Quote(launcherExe) << " ";
+        testCommand.push_back(launcherExe);
         for (std::string const& arg :
              cmMakeRange(launcherWithArgs).advance(1)) {
-          os << cmScriptGenerator::Quote(arg) << " ";
+          testCommand.push_back(arg);
         }
       }
     };
@@ -178,12 +194,75 @@ void cmTestGenerator::GenerateCommand(std::ostream& os,
     cmSystemTools::ConvertToUnixSlashes(exe);
   }
 
-  // Generate the command line with full escapes.
-  os << cmScriptGenerator::Quote(exe);
+  testCommand.push_back(exe);
 
   for (auto const& arg : cmMakeRange(argv).advance(1)) {
-    os << " " << cmScriptGenerator::Quote(arg);
+    testCommand.push_back(arg);
   }
+
+  if (buildTestTarget) {
+    cmMakefile const* mf = this->LG->GetMakefile();
+    std::vector<std::string> buildAndTestCommand;
+    buildAndTestCommand.push_back(cmSystemTools::GetCTestCommand());
+    if (!config.empty()) {
+      buildAndTestCommand.emplace_back("-C");
+      buildAndTestCommand.push_back(config);
+    }
+    buildAndTestCommand.emplace_back("--build-and-test");
+    buildAndTestCommand.push_back(mf->GetHomeDirectory());
+    buildAndTestCommand.push_back(mf->GetHomeOutputDirectory());
+
+    std::string generator = mf->GetSafeDefinition("CMAKE_GENERATOR");
+    if (generator.empty()) {
+      generator = this->LG->GetGlobalGenerator()->GetName();
+    }
+    buildAndTestCommand.emplace_back("--build-generator");
+    buildAndTestCommand.push_back(generator);
+
+    std::string const platform =
+      mf->GetSafeDefinition("CMAKE_GENERATOR_PLATFORM");
+    if (!platform.empty()) {
+      buildAndTestCommand.emplace_back("--build-generator-platform");
+      buildAndTestCommand.push_back(platform);
+    }
+
+    std::string const toolset =
+      mf->GetSafeDefinition("CMAKE_GENERATOR_TOOLSET");
+    if (!toolset.empty()) {
+      buildAndTestCommand.emplace_back("--build-generator-toolset");
+      buildAndTestCommand.push_back(toolset);
+    }
+
+    cmValue makeProgram = mf->GetDefinition("CMAKE_MAKE_PROGRAM");
+    if (makeProgram &&
+        (generator.find("Make") != std::string::npos ||
+         generator.find("Ninja") != std::string::npos ||
+         generator.find("FASTBuild") != std::string::npos)) {
+      buildAndTestCommand.emplace_back("--build-makeprogram");
+      buildAndTestCommand.push_back(*makeProgram);
+    }
+
+    buildAndTestCommand.emplace_back("--build-nocmake");
+    buildAndTestCommand.emplace_back("--build-noclean");
+    buildAndTestCommand.emplace_back("--build-target");
+    buildAndTestCommand.push_back(target->GetName());
+
+    std::string runDir = this->LG->GetCurrentBinaryDirectory();
+    if (cmValue workingDirectory = this->Test->GetProperty("WORKING_DIRECTORY")) {
+      runDir = ge.Parse(*workingDirectory)->Evaluate(this->LG, config);
+    }
+    buildAndTestCommand.emplace_back("--build-run-dir");
+    buildAndTestCommand.push_back(runDir);
+
+    buildAndTestCommand.emplace_back("--test-command");
+    buildAndTestCommand.insert(buildAndTestCommand.end(), testCommand.begin(),
+                               testCommand.end());
+    GenerateCommandLine(os, buildAndTestCommand);
+    return;
+  }
+
+  // Generate the command line with full escapes.
+  GenerateCommandLine(os, testCommand);
 }
 
 void cmTestGenerator::GenerateScriptForConfig(std::ostream& os,
@@ -200,7 +279,8 @@ void cmTestGenerator::GenerateScriptForConfig(std::ostream& os,
   os << indent << "add_test(" << test_name << ' ';
   this->GenerateCommand(
     os, this->Test->GetCommand(), config, this->Test->GetCommandExpandLists(),
-    ge, this->GetTest()->GetCMP0158(), this->Test->GetCMP0178());
+    ge, this->GetTest()->GetCMP0158(), this->Test->GetCMP0178(),
+    this->Test->GetCMP0219());
   os << ")\n";
 
   // Output properties for the test.
