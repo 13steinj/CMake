@@ -54,6 +54,7 @@ struct cmCTestTestOptions
 
   std::string TestListFile;
   std::string ExcludeTestListFile;
+  std::string InternalTestId;
   std::string ResourceSpecFile;
   std::string JUnitXMLFileName;
 
@@ -192,6 +193,7 @@ public:
     std::set<std::string> RequireSuccessDepends;
     std::vector<std::vector<cmCTestTestResourceRequirement>> ResourceGroups;
     std::string GeneratedResourceSpecFile;
+    std::string InternalTestId;
     // Private test generator properties used to track backtraces
     cmListFileBacktrace Backtrace;
   };

@@ -4,12 +4,14 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <initializer_list>
 #include <iterator>
+#include <set>
 #include <sstream>
 #include <utility>
 
@@ -63,6 +65,8 @@
 #include "cmStringAlgorithms.h"
 #include "cmSyntheticTargetCache.h"
 #include "cmSystemTools.h"
+#include "cmTest.h"
+#include "cmTestGenerator.h"
 #include "cmValue.h"
 #include "cmVersion.h"
 #include "cmWorkingDirectory.h"
@@ -95,6 +99,23 @@ std::string GeneratedMakeCommand::QuotedPrintable() const
     sep = " ";
   }
   return output;
+}
+}
+
+namespace {
+bool IsPerTestTargetNameChar(char c)
+{
+  auto const uc = static_cast<unsigned char>(c);
+  return std::isalnum(uc) || c == '_' || c == '.' || c == '+' || c == '-';
+}
+
+std::string SanitizePerTestTargetName(std::string const& testName)
+{
+  std::string result = "test.";
+  for (char c : testName) {
+    result += IsPerTestTargetNameChar(c) ? c : '_';
+  }
+  return result;
 }
 }
 
@@ -3076,6 +3097,70 @@ void cmGlobalGenerator::AddGlobalTarget_Test(
   }
   gti.CommandLines.push_back(std::move(singleLine));
   targets.push_back(std::move(gti));
+
+  this->AddGlobalTargets_PerTest(targets);
+}
+
+void cmGlobalGenerator::AddGlobalTargets_PerTest(
+  std::vector<GlobalTargetInfo>& targets)
+{
+  auto& mf = this->Makefiles[0];
+  char const* cmakeCfgIntDir = this->GetCMakeCFGIntDir();
+  std::set<std::string> usedTargetNames;
+  for (GlobalTargetInfo const& target : targets) {
+    usedTargetNames.insert(target.Name);
+  }
+
+  auto targetNameAvailable = [this, &usedTargetNames](std::string const& name) {
+    return !cm::contains(usedTargetNames, name) && !this->FindTarget(name);
+  };
+
+  cmList ctestArgs(mf->GetDefinition("CMAKE_CTEST_ARGUMENTS"));
+  for (auto const& dirMf : this->Makefiles) {
+    for (auto const& generator : dirMf->GetTestGenerators()) {
+      cmTest* test = generator->GetTest();
+      if (!test || test->GetOldStyle() ||
+          test->GetCMP0220() != cmPolicies::NEW) {
+        continue;
+      }
+
+      std::string targetName = SanitizePerTestTargetName(test->GetName());
+      std::string const preferredTargetName = cmStrCat("test.", test->GetName());
+      if (targetName != preferredTargetName ||
+          !targetNameAvailable(targetName)) {
+        targetName = cmStrCat(targetName, ".",
+                              test->GetTestTargetId().substr(0, 12));
+      }
+      for (unsigned int i = 2; !targetNameAvailable(targetName); ++i) {
+        targetName = cmStrCat(SanitizePerTestTargetName(test->GetName()), ".",
+                              test->GetTestTargetId().substr(0, 12), ".", i);
+      }
+      usedTargetNames.insert(targetName);
+
+      GlobalTargetInfo gti;
+      gti.Name = std::move(targetName);
+      gti.Message = cmStrCat("Running CTest test ", test->GetName(), "...");
+      gti.UsesTerminal = true;
+      gti.WorkingDir = mf->GetHomeOutputDirectory();
+      cmCustomCommandLine singleLine;
+      singleLine.push_back(cmSystemTools::GetCTestCommand());
+      for (auto const& arg : ctestArgs) {
+        singleLine.push_back(arg);
+      }
+      if (cmNonempty(cmakeCfgIntDir) && cmakeCfgIntDir[0] != '.') {
+        singleLine.push_back("-C");
+        singleLine.push_back(cmakeCfgIntDir);
+      } else {
+        singleLine.push_back("$(ARGS)");
+      }
+      singleLine.emplace_back("--test-dir");
+      singleLine.push_back(mf->GetHomeOutputDirectory());
+      singleLine.emplace_back("--internal-test-id");
+      singleLine.push_back(test->GetTestTargetId());
+      gti.CommandLines.push_back(std::move(singleLine));
+      targets.push_back(std::move(gti));
+    }
+  }
 }
 
 void cmGlobalGenerator::ReserveGlobalTargetCodegen()

@@ -2389,6 +2389,11 @@ int cmCTest::Run(std::vector<std::string> const& args)
                        this->Impl->TestOptions.ExcludeTestListFile = file;
                        return true;
                      } },
+    CommandArgument{ "--internal-test-id", CommandArgument::Values::One,
+                     [this](std::string const& id) -> bool {
+                       this->Impl->TestOptions.InternalTestId = id;
+                       return true;
+                     } },
     CommandArgument{ "--schedule-random", CommandArgument::Values::Zero,
                      [this](std::string const&) -> bool {
                        this->Impl->TestOptions.ScheduleRandom = true;

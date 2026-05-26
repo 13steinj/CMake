@@ -285,6 +285,10 @@ void cmTestGenerator::GenerateScriptForConfig(std::ostream& os,
 
   // Output properties for the test.
   os << indent << "set_tests_properties(" << test_name << " PROPERTIES ";
+  if (!this->Test->GetOldStyle()) {
+    os << " _CMAKE_TEST_TARGET_ID "
+       << cmScriptGenerator::Quote(this->Test->GetTestTargetId());
+  }
   for (auto const& i : this->Test->GetProperties().GetList()) {
     os << " " << i.first << " "
        << cmScriptGenerator::Quote(

@@ -24,6 +24,13 @@ in test properties set by :command:`set_property(TEST)` or
 :command:`set_tests_properties`. Test properties may only be set in the
 directory the test is created in.
 
+.. versionchanged:: 4.4
+
+  When policy :policy:`CMP0220` is set to ``NEW``, CMake creates a build target
+  for each test added by this signature.  The target is named ``test.<name>``
+  when possible, or a sanitized name with a stable hash suffix when needed for
+  target-name validity or uniqueness.
+
 ``add_test`` options are:
 
 ``COMMAND``

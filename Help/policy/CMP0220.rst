@@ -1,0 +1,33 @@
+CMP0220
+-------
+
+.. versionadded:: 4.4
+
+:command:`add_test(NAME)` creates per-test build targets.
+
+The :command:`add_test(NAME)` signature adds a test to be run by
+:manual:`ctest(1)`.  CMake also provides a global ``test`` or ``RUN_TESTS``
+build target that runs the full test suite, but CMake 4.3 and below did not
+provide a build target for each individual test.
+
+The ``OLD`` behavior for this policy is to create no per-test build targets.
+
+The ``NEW`` behavior for this policy is to create a utility target for each
+test added by the :command:`add_test(NAME)` signature.  When possible, the
+target is named ``test.<name>``.  If that name is not valid for a build target
+or is not unique, CMake uses a sanitized name with a stable hash suffix.  The
+generated target runs only the test from the corresponding
+:command:`add_test(NAME)` call.
+
+The per-test target runs :manual:`ctest(1)`.  It does not add build
+dependencies on executables named by the test command.  Projects that want
+tests naming executable targets to build missing or stale executables before
+running should also set policy :policy:`CMP0219` to ``NEW``.
+
+Test commands using the older :command:`add_test` signature are not affected.
+
+.. |INTRODUCED_IN_CMAKE_VERSION| replace:: 4.4
+.. |WARNS_OR_DOES_NOT_WARN| replace:: does *not* warn
+.. include:: include/STANDARD_ADVICE.rst
+
+.. include:: include/DEPRECATED.rst

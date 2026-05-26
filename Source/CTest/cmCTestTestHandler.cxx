@@ -1005,6 +1005,11 @@ bool cmCTestTestHandler::ComputeTestList()
       }
     }
 
+    if (!this->TestOptions.InternalTestId.empty() &&
+        tp.InternalTestId != this->TestOptions.InternalTestId) {
+      continue;
+    }
+
     tp.Index = cnt; // save the index into the test list for this test
     finalList.push_back(tp);
   }
@@ -2285,6 +2290,8 @@ bool cmCTestTestHandler::SetTestsProperties(
 {
   std::vector<std::string>::const_iterator it;
   std::vector<std::string> tests;
+  std::string const currentDirectory =
+    cmSystemTools::GetLogicalWorkingDirectory();
   bool found = false;
   for (it = args.begin(); it != args.end(); ++it) {
     if (*it == "PROPERTIES") {
@@ -2307,7 +2314,11 @@ bool cmCTestTestHandler::SetTestsProperties(
     for (std::string const& t : tests) {
       for (cmCTestTestProperties& rt : this->TestList) {
         if (t == rt.Name) {
-          if (key == "_BACKTRACE_TRIPLES"_s) {
+          if (key == "_CMAKE_TEST_TARGET_ID"_s) {
+            if (rt.CTestDirectory == currentDirectory) {
+              rt.InternalTestId = val;
+            }
+          } else if (key == "_BACKTRACE_TRIPLES"_s) {
             // allow empty args in the triples
             cmList triples{ val, cmList::EmptyElements::Yes };
 

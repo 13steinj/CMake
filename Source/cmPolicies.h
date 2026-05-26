@@ -657,6 +657,9 @@ class cmMakefile;
          4, 4, 0, WARN)                                                       \
   SELECT(POLICY, CMP0219,                                                     \
          "add_test() builds executable targets before running tests.",        \
+         4, 4, 0, WARN)                                                       \
+  SELECT(POLICY, CMP0220,                                                     \
+         "add_test(NAME) creates per-test build targets.",                    \
          4, 4, 0, WARN)
 
 #define CM_SELECT_ID(F, A1, A2, A3, A4, A5, A6) F(A1)

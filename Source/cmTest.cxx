@@ -2,9 +2,11 @@
    file LICENSE.rst or https://cmake.org/licensing for details.  */
 #include "cmTest.h"
 
+#include "cmCryptoHash.h"
 #include "cmMakefile.h"
 #include "cmProperty.h"
 #include "cmState.h"
+#include "cmStringAlgorithms.h"
 #include "cmValue.h"
 
 cmTest::cmTest(cmMakefile* mf)
@@ -12,6 +14,7 @@ cmTest::cmTest(cmMakefile* mf)
   , PolicyStatusCMP0158(mf->GetPolicyStatus(cmPolicies::CMP0158))
   , PolicyStatusCMP0178(mf->GetPolicyStatus(cmPolicies::CMP0178))
   , PolicyStatusCMP0219(mf->GetPolicyStatus(cmPolicies::CMP0219))
+  , PolicyStatusCMP0220(mf->GetPolicyStatus(cmPolicies::CMP0220))
 {
   this->Makefile = mf;
   this->OldStyle = true;
@@ -27,6 +30,10 @@ cmListFileBacktrace const& cmTest::GetBacktrace() const
 void cmTest::SetName(std::string const& name)
 {
   this->Name = name;
+  this->TestTargetId = cmCryptoHash(cmCryptoHash::AlgoSHA256)
+                         .HashString(cmStrCat(
+                           this->Makefile->GetCurrentBinaryDirectory(), '\n',
+                           this->Name));
 }
 
 void cmTest::SetCommand(std::vector<std::string> const& command)

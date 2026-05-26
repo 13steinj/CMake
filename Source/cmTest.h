@@ -83,6 +83,14 @@ public:
     return this->PolicyStatusCMP0219;
   }
 
+  /** Get the CMP0220 policy setting */
+  cmPolicies::PolicyStatus GetCMP0220() const
+  {
+    return this->PolicyStatusCMP0220;
+  }
+
+  std::string const& GetTestTargetId() const { return this->TestTargetId; }
+
   /** Set/Get whether lists in command lines should be expanded. */
   bool GetCommandExpandLists() const;
   void SetCommandExpandLists(bool b);
@@ -100,4 +108,6 @@ private:
   cmPolicies::PolicyStatus PolicyStatusCMP0158;
   cmPolicies::PolicyStatus PolicyStatusCMP0178;
   cmPolicies::PolicyStatus PolicyStatusCMP0219;
+  cmPolicies::PolicyStatus PolicyStatusCMP0220;
+  std::string TestTargetId;
 };

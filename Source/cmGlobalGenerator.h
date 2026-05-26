@@ -796,6 +796,7 @@ protected:
   void AddGlobalTarget_Package(std::vector<GlobalTargetInfo>& targets);
   void AddGlobalTarget_PackageSource(std::vector<GlobalTargetInfo>& targets);
   void AddGlobalTarget_Test(std::vector<GlobalTargetInfo>& targets);
+  void AddGlobalTargets_PerTest(std::vector<GlobalTargetInfo>& targets);
   void AddGlobalTarget_EditCache(std::vector<GlobalTargetInfo>& targets) const;
   void AddGlobalTarget_RebuildCache(
     std::vector<GlobalTargetInfo>& targets) const;
