@@ -47,6 +47,13 @@ directory the test is created in.
       When policy :policy:`CMP0219` is set to ``NEW``, the executable target
       is built before the test is run.
 
+    .. versionchanged:: 4.4
+
+      When policy :policy:`CMP0221` is set to ``NEW``, generated build targets
+      that run tests depend on the executable target.  This includes the
+      global ``test`` or ``RUN_TESTS`` target and, when policy
+      :policy:`CMP0220` is set to ``NEW``, the per-test target for this test.
+
   * .. versionadded:: 3.3
 
       The target's :prop_tgt:`CROSSCOMPILING_EMULATOR`, if set, will be

@@ -141,6 +141,104 @@ block()
   endif()
 endblock()
 
+function(write_cmp0221_source source version)
+  file(WRITE "${source}"
+    "#include <stdio.h>\n"
+    "int main(int argc, char** argv)\n"
+    "{\n"
+    "  if (argc < 2) {\n"
+    "    return 1;\n"
+    "  }\n"
+    "  FILE* f = fopen(argv[1], \"w\");\n"
+    "  if (!f) {\n"
+    "    return 1;\n"
+    "  }\n"
+    "  fputs(\"${version}\\n\", f);\n"
+    "  fclose(f);\n"
+    "  return 0;\n"
+    "}\n")
+endfunction()
+
+function(cmp0221_assert_content path expected)
+  if(NOT EXISTS "${path}")
+    message(SEND_ERROR "Expected file to exist:\n  ${path}")
+    return()
+  endif()
+  file(READ "${path}" actual)
+  if(NOT actual STREQUAL "${expected}")
+    message(SEND_ERROR
+      "Expected file content:\n  ${expected}\nGot:\n  ${actual}")
+  endif()
+endfunction()
+
+function(cmp0221_assert_exists path)
+  if(NOT EXISTS "${path}")
+    message(SEND_ERROR "Expected file to exist:\n  ${path}")
+  endif()
+endfunction()
+
+function(cmp0221_assert_not_exists path)
+  if(EXISTS "${path}")
+    message(SEND_ERROR "Expected file not to exist:\n  ${path}")
+  endif()
+endfunction()
+
+block()
+  set(RunCMake_TEST_BINARY_DIR ${RunCMake_BINARY_DIR}/CMP0221-OLD-build)
+  run_cmake(CMP0221-OLD)
+
+  set(RunCMake_TEST_NO_CLEAN 1)
+  set(RunCMake_TEST_EXPECT_RESULT 8)
+  set(RunCMake_TEST_EXPECT_stderr ".*Unable to find executable:.*cmp0221_old.*")
+  run_cmake_command(CMP0221-OLD-test-target
+    ${CMAKE_COMMAND} --build . --target test --config Debug)
+endblock()
+
+block()
+  set(RunCMake_TEST_BINARY_DIR ${RunCMake_BINARY_DIR}/CMP0221-NEW-build)
+  run_cmake(CMP0221-NEW)
+  runcmake_test_will_run(run_cmp0221_new CMP0221-NEW)
+
+  if(run_cmp0221_new)
+    set(global_source "${RunCMake_TEST_BINARY_DIR}/cmp0221-global.c")
+    set(single_source "${RunCMake_TEST_BINARY_DIR}/cmp0221-single.c")
+    set(ran_dir "${RunCMake_TEST_BINARY_DIR}/ran")
+    set(global_ran "${ran_dir}/global.txt")
+    set(single_ran "${ran_dir}/single.txt")
+    set(no_target_ran "${ran_dir}/no-target.txt")
+  endif()
+
+  set(RunCMake_TEST_NO_CLEAN 1)
+  run_cmake_command(CMP0221-NEW-test-target
+    ${CMAKE_COMMAND} --build . --target test --config Debug)
+  if(run_cmp0221_new)
+    cmp0221_assert_content("${global_ran}" "global-v1\n")
+    cmp0221_assert_content("${single_ran}" "single-v1\n")
+    cmp0221_assert_exists("${no_target_ran}")
+  endif()
+
+  if(run_cmp0221_new)
+    write_cmp0221_source("${global_source}" "global-v2")
+  endif()
+  run_cmake_command(CMP0221-NEW-test-target-stale
+    ${CMAKE_COMMAND} --build . --target test --config Debug)
+  if(run_cmp0221_new)
+    cmp0221_assert_content("${global_ran}" "global-v2\n")
+  endif()
+
+  if(run_cmp0221_new)
+    write_cmp0221_source("${single_source}" "single-v2")
+    file(REMOVE "${global_ran}" "${single_ran}" "${no_target_ran}")
+  endif()
+  run_cmake_command(CMP0221-NEW-per-test-target-stale
+    ${CMAKE_COMMAND} --build . --target test.cmp0221_single --config Debug)
+  if(run_cmp0221_new)
+    cmp0221_assert_content("${single_ran}" "single-v2\n")
+    cmp0221_assert_not_exists("${global_ran}")
+    cmp0221_assert_not_exists("${no_target_ran}")
+  endif()
+endblock()
+
 function(cmp0220_test_id out binary_dir name)
   string(SHA256 id "${binary_dir}\n${name}")
   set("${out}" "${id}" PARENT_SCOPE)

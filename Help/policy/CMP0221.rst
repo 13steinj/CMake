@@ -1,0 +1,41 @@
+CMP0221
+-------
+
+.. versionadded:: 4.4
+
+Generated test build targets depend on executable test commands.
+
+The :command:`add_test(NAME)` signature may name an executable target created
+by :command:`add_executable` as its ``COMMAND``.  CMake replaces that target
+name with the path to the executable in the generated CTest test file.
+
+CMake 4.3 and below did not add build-system dependencies from generated test
+targets to such executable targets.  Building the global ``test`` or
+``RUN_TESTS`` target, or a per-test target created by policy :policy:`CMP0220`,
+could therefore run CTest before the executable was built or after it had
+become stale.
+
+The ``OLD`` behavior for this policy is to add no build-system dependencies
+from generated test targets to executable targets named by tests.
+
+The ``NEW`` behavior for this policy is to add such dependencies.  The global
+``test`` or ``RUN_TESTS`` target depends on executable targets named by tests
+created with :command:`add_test(NAME)`.  Per-test targets created by policy
+:policy:`CMP0220` depend on the executable target named by their corresponding
+test.
+
+This policy affects generated build targets only.  Running ``ctest(1)``
+directly does not use those build-system dependencies.  Projects that want
+direct ``ctest(1)`` invocations to build missing or stale executable targets
+before running should also set policy :policy:`CMP0219` to ``NEW``.
+
+Test commands using the older ``add_test()`` signature are not affected.
+
+This policy was introduced in CMake version 4.4.
+It may be set by :command:`cmake_policy` or :command:`cmake_minimum_required`.
+If it is not set, CMake does *not* warn, and uses ``OLD`` behavior.
+
+.. note::
+  The ``OLD`` behavior of a policy is
+  :ref:`deprecated by definition <cmake-policies-intro>`
+  and may be removed in a future version of CMake.

@@ -660,6 +660,9 @@ class cmMakefile;
          4, 4, 0, WARN)                                                       \
   SELECT(POLICY, CMP0220,                                                     \
          "add_test(NAME) creates per-test build targets.",                    \
+         4, 4, 0, WARN)                                                       \
+  SELECT(POLICY, CMP0221,                                                     \
+         "Generated test build targets depend on executable test commands.",  \
          4, 4, 0, WARN)
 
 #define CM_SELECT_ID(F, A1, A2, A3, A4, A5, A6) F(A1)

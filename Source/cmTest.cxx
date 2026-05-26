@@ -15,6 +15,7 @@ cmTest::cmTest(cmMakefile* mf)
   , PolicyStatusCMP0178(mf->GetPolicyStatus(cmPolicies::CMP0178))
   , PolicyStatusCMP0219(mf->GetPolicyStatus(cmPolicies::CMP0219))
   , PolicyStatusCMP0220(mf->GetPolicyStatus(cmPolicies::CMP0220))
+  , PolicyStatusCMP0221(mf->GetPolicyStatus(cmPolicies::CMP0221))
 {
   this->Makefile = mf;
   this->OldStyle = true;

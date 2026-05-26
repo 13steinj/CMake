@@ -59,6 +59,7 @@ class cmQtAutoGenGlobalInitializer;
 class cmSourceFile;
 class cmState;
 class cmStateDirectory;
+class cmTest;
 class cmake;
 
 namespace detail {
@@ -797,6 +798,8 @@ protected:
   void AddGlobalTarget_PackageSource(std::vector<GlobalTargetInfo>& targets);
   void AddGlobalTarget_Test(std::vector<GlobalTargetInfo>& targets);
   void AddGlobalTargets_PerTest(std::vector<GlobalTargetInfo>& targets);
+  void AddGlobalTarget_TestTargetDepends(GlobalTargetInfo& gti) const;
+  void AddTestTargetDepend(GlobalTargetInfo& gti, cmTest const* test) const;
   void AddGlobalTarget_EditCache(std::vector<GlobalTargetInfo>& targets) const;
   void AddGlobalTarget_RebuildCache(
     std::vector<GlobalTargetInfo>& targets) const;

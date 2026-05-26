@@ -3081,6 +3081,7 @@ void cmGlobalGenerator::AddGlobalTarget_Test(
       gti.Depends.emplace_back(this->GetAllTargetName());
     }
   }
+  this->AddGlobalTarget_TestTargetDepends(gti);
   cmCustomCommandLine singleLine;
   singleLine.push_back(cmSystemTools::GetCTestCommand());
   cmList args(mf->GetDefinition("CMAKE_CTEST_ARGUMENTS"));
@@ -3142,6 +3143,7 @@ void cmGlobalGenerator::AddGlobalTargets_PerTest(
       gti.Message = cmStrCat("Running CTest test ", test->GetName(), "...");
       gti.UsesTerminal = true;
       gti.WorkingDir = mf->GetHomeOutputDirectory();
+      this->AddTestTargetDepend(gti, test);
       cmCustomCommandLine singleLine;
       singleLine.push_back(cmSystemTools::GetCTestCommand());
       for (auto const& arg : ctestArgs) {
@@ -3160,6 +3162,41 @@ void cmGlobalGenerator::AddGlobalTargets_PerTest(
       gti.CommandLines.push_back(std::move(singleLine));
       targets.push_back(std::move(gti));
     }
+  }
+}
+
+void cmGlobalGenerator::AddGlobalTarget_TestTargetDepends(
+  GlobalTargetInfo& gti) const
+{
+  for (auto const& dirMf : this->Makefiles) {
+    for (auto const& generator : dirMf->GetTestGenerators()) {
+      this->AddTestTargetDepend(gti, generator->GetTest());
+    }
+  }
+}
+
+void cmGlobalGenerator::AddTestTargetDepend(GlobalTargetInfo& gti,
+                                            cmTest const* test) const
+{
+  if (!test || test->GetOldStyle() ||
+      test->GetCMP0221() != cmPolicies::NEW) {
+    return;
+  }
+
+  std::vector<std::string> const& command = test->GetCommand();
+  if (command.empty()) {
+    return;
+  }
+
+  cmTarget* target = this->FindTarget(command[0]);
+  if (!target || target->IsImported() ||
+      target->GetType() != cmStateEnums::EXECUTABLE) {
+    return;
+  }
+
+  std::string const& targetName = target->GetName();
+  if (!cm::contains(gti.Depends, targetName)) {
+    gti.Depends.push_back(targetName);
   }
 }
 
